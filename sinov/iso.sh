@@ -13,9 +13,11 @@ elif [ $M = uefi ]; then cp /usr/share/OVMF/OVMF_VARS_4M.ms.fd vars.fd
   $Q -machine q35,smm=on -global driver=cfi.pflash01,property=secure,value=on -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.secboot.fd -drive if=pflash,format=raw,file=vars.fd -drive if=none,id=u,format=raw,readonly=on,file="$ISO" -device usb-storage,drive=u,bootindex=1
   sleep 12; shot 0-menyu; mon "sendkey ret"; wait_bee 40; tour
 else
-  mkdir -p m; sudo mount -o loop,ro "$ISO" m; K=$(find m/install* -name vmlinuz | grep -v gtk | head -1); R=$(dirname "$K")/initrd.gz; echo "$K"; cp "$K" k; cp "$R" r; sudo umount m; qemu-img create -q -f qcow2 d.qcow2 24G
+  mkdir -p m; sudo mount -o loop,ro "$ISO" m; K=$(find m/install* -name vmlinuz | grep -v gtk | head -1); R=$(dirname "$K")/initrd.gz; echo "$K"; cp "$K" k; cp "$R" r; sudo umount m
+  if [ -n "${YANGI_JAVOB:-}" ]; then (cd linux && echo preseed.cfg | cpio -o -H newc | gzip) >> r; fi  # tayyor ISO’da yangi javoblarni sinash
+  qemu-img create -q -f qcow2 d.qcow2 24G
   $Q -no-reboot -cdrom "$ISO" -drive file=d.qcow2,if=virtio -kernel k -initrd r -append "auto=true priority=critical locale=en_US.UTF-8 keymap=us partman-auto/disk=/dev/vda partman-auto/method=regular partman-partitioning/confirm_write_new_label=true partman/choose_partition=finish partman/confirm=true partman/confirm_nooverwrite=true grub-installer/bootdev=/dev/vda ---"
-  for i in $(seq 1 90); do sleep 10; [ -S mon ] && pgrep -x qemu-system-x86 >/dev/null || { echo "o‘rnatish $((i*10)) soniyada tugadi"; break; }; (( i % 6 )) || shot "o$i"; [ $i = 90 ] && { echo "o‘rnatish tugamadi"; exit 1; }; done
+  same=0; for i in $(seq 1 90); do sleep 10; [ -S mon ] && pgrep -x qemu-system-x86 >/dev/null || { echo "o‘rnatish $((i*10)) soniyada tugadi"; break; }; (( i % 6 )) || { shot "o$i"; h=$(md5sum < s.ppm); [ "$h" = "${old:-}" ] && same=$((same+1)) || same=0; old=$h; [ $same -lt 4 ] || { echo "o‘rnatish bir ekranda to‘xtab qoldi"; exit 1; }; }; [ $i = 90 ] && { echo "o‘rnatish tugamadi"; exit 1; }; done
   rm -f mon; $Q -drive file=d.qcow2,if=virtio; wait_bee 40; tour
 fi
 mon quit

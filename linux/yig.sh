@@ -79,27 +79,7 @@ systemctl enable greetd NetworkManager bluetooth; systemctl set-default graphica
 plymouth-set-default-theme bee; update-initramfs -u
 L
 # O‘rnatuvchi: parol va tarmoq so‘ramaydi, diskni esa foydalanuvchi o‘zi tanlaydi va tasdiqlaydi.
-cat > config/includes.installer/preseed.cfg <<'L'
-d-i netcfg/enable boolean false
-d-i netcfg/get_hostname string beeos
-d-i netcfg/get_domain string
-d-i passwd/root-login boolean true
-d-i passwd/root-password-crypted password !
-d-i passwd/make-user boolean false
-d-i clock-setup/utc boolean true
-d-i clock-setup/ntp boolean false
-d-i time/zone string Asia/Tashkent
-d-i apt-setup/use_mirror boolean false
-d-i apt-setup/cdrom/set-first boolean false
-d-i apt-setup/services-select multiselect
-d-i pkgsel/run_tasksel boolean false
-d-i pkgsel/upgrade select none
-popularity-contest popularity-contest/participate boolean false
-d-i grub-installer/only_debian boolean true
-d-i partman-auto/choose_recipe select atomic
-d-i finish-install/reboot_in_progress note
-d-i preseed/late_command string printf 'deb http://deb.debian.org/debian trixie main non-free-firmware\ndeb http://deb.debian.org/debian trixie-updates main non-free-firmware\ndeb http://security.debian.org/debian-security trixie-security main non-free-firmware\n' > /target/etc/apt/sources.list; printf 'beeos\n' > /target/etc/hostname; in-target plymouth-set-default-theme bee; in-target update-initramfs -u; in-target update-grub
-L
+cp "$S/preseed.cfg" config/includes.installer/preseed.cfg
 rsvg-convert -w 200 -h 200 "$S/logo.svg" -o /tmp/l.png
 cat > /tmp/s.svg <<L
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="600"><rect width="800" height="600" fill="#0e0f12"/><image x="350" y="60" width="100" height="100" xlink:href="data:image/png;base64,$(base64 -w0 /tmp/l.png)"/></svg>

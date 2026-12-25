@@ -1,8 +1,12 @@
 name: ISO
-on: workflow_dispatch
-permissions: { contents: read }
+on:
+  workflow_dispatch:
+    inputs:
+      run: { description: 'Faqat o‘rnatishni sinash: ISO olinadigan run ID', required: false }
+permissions: { contents: read, actions: read }
 jobs:
   yig:
+    if: ${{ !inputs.run }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -17,19 +21,22 @@ jobs:
         with: { name: jurnal, path: chiqish/yigish.log }
   sinov:
     needs: yig
+    if: ${{ !cancelled() && (inputs.run || needs.yig.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    strategy: { fail-fast: false, matrix: { m: [bios, uefi, ornatish] } }
+    strategy: { fail-fast: false, matrix: { m: "${{ fromJSON(inputs.run && '[\"ornatish\"]' || '[\"bios\",\"uefi\",\"ornatish\"]') }}" } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: iso }
-      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils ovmf socat imagemagick bc && sudo chmod 666 /dev/kvm && sinov/iso.sh ${{ matrix.m }} BeeOS-1.0-amd64.iso
+        with: { name: iso, run-id: "${{ inputs.run || github.run_id }}", github-token: "${{ github.token }}" }
+      - env: { YANGI_JAVOB: "${{ inputs.run }}" }
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils ovmf socat imagemagick bc cpio && sudo chmod 666 /dev/kvm && sinov/iso.sh ${{ matrix.m }} BeeOS-1.0-amd64.iso
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "surat-${{ matrix.m }}", path: surat }
   chiqar:
     needs: sinov
+    if: ${{ !inputs.run }}
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
