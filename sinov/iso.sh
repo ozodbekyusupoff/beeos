@@ -19,7 +19,7 @@ else
   $Q -no-reboot -cdrom "$ISO" -drive file=d.qcow2,if=virtio -kernel k -initrd r -append "auto=true priority=critical locale=en_US.UTF-8 keymap=us partman-auto/disk=/dev/vda partman-auto/method=regular partman-partitioning/confirm_write_new_label=true partman/choose_partition=finish partman/confirm=true partman/confirm_nooverwrite=true grub-installer/bootdev=/dev/vda ---"
   same=0; for i in $(seq 1 90); do sleep 10; [ -S mon ] && pgrep -x qemu-system-x86 >/dev/null || { echo "o‘rnatish $((i*10)) soniyada tugadi"; break; }; (( i % 6 )) || { shot "o$i"; h=$(md5sum < s.ppm); [ "$h" = "${old:-}" ] && same=$((same+1)) || same=0; old=$h; [ $same -lt 4 ] || { echo "o‘rnatish bir ekranda to‘xtab qoldi"; exit 1; }; }; [ $i = 90 ] && { echo "o‘rnatish tugamadi"; exit 1; }; done
   # O‘rnatilgan disk ichi: yangilanish manbasi bor, root qulflangan
-  sudo modprobe nbd max_part=8; sudo qemu-nbd -r -c /dev/nbd0 d.qcow2; sleep 2; sudo mount -o ro,noload /dev/nbd0p1 m; grep -c '^deb http' m/etc/apt/sources.list; sudo grep -q '^root:!' m/etc/shadow && echo "root qulflangan"; cat m/etc/hostname; sudo umount m; sudo qemu-nbd -d /dev/nbd0; sleep 1
+  qemu-img convert -O raw d.qcow2 d.raw; L=$(sudo losetup -rPf --show d.raw); sleep 2; sudo mount -o ro,noload "${L}p1" m; grep -c '^deb http' m/etc/apt/sources.list; sudo grep -q '^root:!' m/etc/shadow && echo "root qulflangan"; cat m/etc/hostname; sudo umount m; sudo losetup -d "$L"; rm d.raw
   rm -f mon; $Q -drive file=d.qcow2,if=virtio; wait_bee 40; tour
 fi
 mon quit
