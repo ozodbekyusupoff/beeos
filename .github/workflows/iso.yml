@@ -1,0 +1,30 @@
+name: ISO
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  yig:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: true
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: mkdir chiqish && gh release download v1.0.0 -p beeos-live.tar.gz && docker run --rm --privileged -v "$PWD:/w" -w /w debian:trixie linux/yig.sh beeos-live.tar.gz chiqish
+      - uses: actions/upload-artifact@v4
+        with: { name: iso, path: chiqish/*.iso, compression-level: 0, retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: jurnal, path: chiqish/yigish.log }
+  sinov:
+    needs: yig
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy: { fail-fast: false, matrix: { m: [bios, uefi, ornatish] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: iso }
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils ovmf socat imagemagick bc && sudo chmod 666 /dev/kvm && sinov/iso.sh ${{ matrix.m }} BeeOS-1.0-amd64.iso
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "surat-${{ matrix.m }}", path: surat }
