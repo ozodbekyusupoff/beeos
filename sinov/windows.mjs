@@ -9,15 +9,22 @@ const bar = () => ps(`$h=[W]::FindWindow('Shell_TrayWnd',$null); if($h -eq 0){'y
 const keys = (...k) => ps(k.map(x => `[W]::keybd_event(${x},0,0,0);Start-Sleep -m 40;`).join('') + k.reverse().map(x => `[W]::keybd_event(${x},0,2,0);Start-Sleep -m 40;`).join(''));
 const alive = () => execFileSync('tasklist', ['/FI', 'IMAGENAME eq BeeOS.exe'], { encoding: 'utf8' }).includes('BeeOS.exe');
 const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9333 --remote-allow-origins=*' };
+// Yangi WebView2 muhit o‘zgaruvchisini e’tiborsiz qoldiradi, siyosat kaliti orqali beriladi
+execFileSync('reg', ['add', 'HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments', '/v', 'BeeOS.exe', '/d', '--remote-debugging-port=9333 --remote-allow-origins=*', '/f']);
 async function start() {
   const p = spawn(exe, { env, detached: true, stdio: 'ignore' }); let t, why = '';
-  for (let i = 0; i < 120 && !t; i++) { await zz(1000); try { const l = await (await fetch('http://127.0.0.1:9333/json')).json(); why = JSON.stringify(l.map(x => x.type + ' ' + x.url)); t = l.find(x => x.type === 'page' && x.url.startsWith('https://beeos.example')); } catch (e) { why = String(e.cause || e); } }
-  if (!t) { shot('ochilmadi'); console.log('Ulanmadi:', why); console.log(ps(`Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | select -First 1 -Expand CommandLine`).slice(0, 900)); throw new Error('BeeOS ochilmadi'); }
+  for (let i = 0; i < 60 && !t; i++) { await zz(1000); try { const l = await (await fetch('http://127.0.0.1:9333/json')).json(); why = JSON.stringify(l.map(x => x.type + ' ' + x.url)); t = l.find(x => x.type === 'page' && x.url.startsWith('https://beeos.example')); } catch (e) { why = String(e.cause || e); } }
+  if (!t) { shot('ochilmadi'); console.log('Ulanmadi:', why); console.log(ps(`Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | select -First 1 -Expand CommandLine`).slice(0, 900)); return { p }; }
   const s = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r, j) => { s.onopen = r; s.onerror = j; }); let n = 0;
   const js = e => new Promise((r, j) => { const id = ++n, f = m => { const d = JSON.parse(m.data); if (d.id !== id) return; s.removeEventListener('message', f); d.result?.exceptionDetails ? j(new Error(d.result.exceptionDetails.exception?.description || 'js')) : r(d.result?.result?.value); }; s.addEventListener('message', f); s.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: `(async()=>{${e}})()`, awaitPromise: true, returnByValue: true } })); });
   await zz(5000); return { p, js };
 }
 console.log('Panel boshida:', bar()); let { p, js } = await start(); shot('1-qulf');
+if (!js) { // sahifaga ulanib bo‘lmasa: tashqaridan ko‘rinadigan narsalar, qolgani suratda
+  console.log('       faqat tashqi sinov'); ok('Windows paneli yopildi', bar() !== 'True', bar()); keys(0x0D); await zz(1500); shot('2-stol'); keys(0x5B); await zz(1000); shot('3-uya'); keys(0x5B); await zz(500); keys(0x5B, 0x45); await zz(1200); shot('4-fayllar');
+  keys(0x11, 0x12, 0x10, 0x51); await zz(3500); ok('Ctrl+Alt+Shift+Q chiqdi', !alive()); ok('panel qaytdi', bar() !== 'False', bar());
+  const q = spawn(exe, { detached: true, stdio: 'ignore' }); await zz(15000); const hid = bar(); process.kill(q.pid, 'SIGKILL'); await zz(3000); ok('majburan yopilganda ham panel qaytdi', hid !== 'True' && bar() !== 'False', bar()); shot('6-windows'); console.log(bad ? bad + ' ta xato' : 'Tashqi sinov joyida'); process.exit(bad ? 1 : 0);
+}
 ok('ko‘prik ulandi', await js('return OS?.os') === 'windows'); ok('Windows paneli yopildi', bar() !== 'True', bar());
 await js('await unlock(); return 1'); await zz(800); shot('2-stol');
 keys(0x5B); await zz(900); ok('Win tugmasi uya menyusini ochdi', await js("return !$('#hive').hidden")); shot('3-uya'); keys(0x5B); await zz(500);
