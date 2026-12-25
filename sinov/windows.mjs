@@ -10,9 +10,9 @@ const keys = (...k) => ps(k.map(x => `[W]::keybd_event(${x},0,0,0);Start-Sleep -
 const alive = () => execFileSync('tasklist', ['/FI', 'IMAGENAME eq BeeOS.exe'], { encoding: 'utf8' }).includes('BeeOS.exe');
 const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9333 --remote-allow-origins=*' };
 async function start() {
-  const p = spawn(exe, { env, detached: true, stdio: 'ignore' }); let t;
-  for (let i = 0; i < 60 && !t; i++) { await zz(1000); try { t = (await (await fetch('http://127.0.0.1:9333/json')).json()).find(x => x.type === 'page' && x.url.startsWith('https://beeos.example')); } catch { /* hali ochilmadi */ } }
-  if (!t) { shot('ochilmadi'); throw new Error('BeeOS ochilmadi'); }
+  const p = spawn(exe, { env, detached: true, stdio: 'ignore' }); let t, why = '';
+  for (let i = 0; i < 120 && !t; i++) { await zz(1000); try { const l = await (await fetch('http://127.0.0.1:9333/json')).json(); why = JSON.stringify(l.map(x => x.type + ' ' + x.url)); t = l.find(x => x.type === 'page' && x.url.startsWith('https://beeos.example')); } catch (e) { why = String(e.cause || e); } }
+  if (!t) { shot('ochilmadi'); console.log('Ulanmadi:', why); console.log(ps(`Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | select -First 1 -Expand CommandLine`).slice(0, 900)); throw new Error('BeeOS ochilmadi'); }
   const s = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r, j) => { s.onopen = r; s.onerror = j; }); let n = 0;
   const js = e => new Promise((r, j) => { const id = ++n, f = m => { const d = JSON.parse(m.data); if (d.id !== id) return; s.removeEventListener('message', f); d.result?.exceptionDetails ? j(new Error(d.result.exceptionDetails.exception?.description || 'js')) : r(d.result?.result?.value); }; s.addEventListener('message', f); s.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: `(async()=>{${e}})()`, awaitPromise: true, returnByValue: true } })); });
   await zz(5000); return { p, js };

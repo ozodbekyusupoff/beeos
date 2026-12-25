@@ -18,11 +18,13 @@ def sh(*a, t=15, inp=None):
     if r.returncode: raise ValueError((r.stderr or r.stdout).strip().splitlines()[-1][:180] if (r.stderr or r.stdout).strip() else 'Buyruq bajarilmadi')
     return r.stdout
 
+def system(d): return bool(set(d.get('mountpoints') or []) & {'/', '/boot', '/boot/efi', '/run/live/medium'}) or any(system(c) for c in d.get('children') or [])
 def usb():
     out = []
     def walk(d, hot):
+        if system(d): return  # BeeOS yonib turgan diskni uzib yoki yozib bo‘lmasin
         hot = hot or d.get('hotplug') or d.get('rm') or d.get('tran') == 'usb'
-        if hot and d.get('fstype') and d['fstype'] not in ('crypto_LUKS', 'swap', 'LVM2_member') and not (set(filter(None, d.get('mountpoints') or [])) & {'/', '/boot', '/boot/efi', '/run/live/medium'}): out.append(d)
+        if hot and d.get('fstype') and d['fstype'] not in ('crypto_LUKS', 'swap', 'LVM2_member'): out.append(d)
         for c in d.get('children') or []: walk(c, hot)
     for d in json.loads(sh('lsblk', '-J', '-b', '-o', 'PATH,LABEL,SIZE,FSTYPE,MOUNTPOINTS,HOTPLUG,RM,TRAN'))['blockdevices']: walk(d, False)
     return out

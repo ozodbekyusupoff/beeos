@@ -2,6 +2,9 @@
 import http.client, json, os, sys, tempfile, threading
 from http.server import ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(__file__)); import beeosd as B
+def disk(*m, **k): return dict(path='/dev/sda', fstype='iso9660', rm=True, mountpoints=[None], children=[dict(path='/dev/sda1', fstype='vfat', mountpoints=list(m))], **k)
+sh = B.sh; B.sh = lambda *a, **k: json.dumps(dict(blockdevices=[disk('/run/live/medium')])); assert B.usb() == []
+B.sh = lambda *a, **k: json.dumps(dict(blockdevices=[disk(None)])); assert [d['path'] for d in B.usb()] == ['/dev/sda', '/dev/sda1']; B.sh = sh
 t = tempfile.mkdtemp(); B.HOME = os.path.join(t, 'Fayllar'); os.makedirs(B.HOME); B.usb = lambda: []; B.WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 open(os.path.join(t, 'sir.txt'), 'w').write('sir'); open(os.path.join(B.HOME, 'a.txt'), 'w').write('salom'); os.symlink(os.path.join(t, 'sir.txt'), os.path.join(B.HOME, 'link'))
 s = ThreadingHTTPServer(('127.0.0.1', 0), B.H); B.PORT = s.server_port; B.ORIGIN = f'http://127.0.0.1:{B.PORT}'; threading.Thread(target=s.serve_forever, daemon=True).start()

@@ -109,7 +109,7 @@ cat > config/hooks/normal/9100-bee.hook.binary <<'L'
 #!/bin/sh
 set -e
 for f in $(find boot/grub isolinux -name '*.cfg' 2>/dev/null); do
-  sed -i -e 's/Live system ([^)]*)/BeeOS (diskka tegmasdan)/' -e 's/Live system/BeeOS/' -e 's/Start installer with speech synthesis/Install with speech/' -e 's/Graphical installer\|Start installer\|Graphical install$/BeeOS: diskka ornatish/' -e 's/Debian GNU\/Linux/BeeOS/g' "$f"
+  sed -i -e 's/Live system ([^)]*fail-safe[^)]*)/BeeOS (xavfsiz rejim)/' -e 's/Live system ([^)]*)/BeeOS (diskka tegmasdan)/' -e 's/Live system/BeeOS/' -e 's/Start installer with speech synthesis/Install with speech/' -e 's/Graphical installer\|Start installer\|Graphical install$/BeeOS: diskka ornatish/' -e 's/Debian GNU\/Linux/BeeOS/g' "$f"
 done
 for p in boot/grub/splash.png isolinux/splash.png; do [ -f $p ] && cp ../config/splash.png $p || true; done
 find boot/grub isolinux -name '*.cfg' -exec grep -H 'menuentry\|menu label\|timeout' {} + || true

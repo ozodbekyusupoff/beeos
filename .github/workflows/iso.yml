@@ -28,3 +28,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "surat-${{ matrix.m }}", path: surat }
+  chiqar:
+    needs: sinov
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: iso }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: sha256sum *.iso | tee BeeOS-1.0-amd64.iso.sha256 && gh release upload v1.0.0 BeeOS-1.0-amd64.iso BeeOS-1.0-amd64.iso.sha256 --clobber -R "$GITHUB_REPOSITORY"
